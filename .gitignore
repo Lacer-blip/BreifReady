@@ -1,12 +1,15 @@
 # Python virtual environment and cache
 venv/
+backend/venv/
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+backend/.pytest_cache/
 
 # Environment variables and secrets
 .env
+backend/.env
 *.local
 
 # Editor and OS files
