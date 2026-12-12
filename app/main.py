@@ -1,5 +1,6 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.pipeline import run_analysis_pipeline
@@ -16,6 +17,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    """Return a clean 500 JSON message without leaking internal tracebacks or user text."""
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An unexpected error occurred while processing the request."},
+    )
 
 
 @app.get("/health")
