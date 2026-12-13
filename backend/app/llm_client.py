@@ -78,6 +78,7 @@ def propose_items_with_gemini(text: str) -> list[AnalysisItem]:
                 start=None,
                 end=None,
                 reason=item.reason,
+                rule="ai_gemini_proposal",
             )
         )
 

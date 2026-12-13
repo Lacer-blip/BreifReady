@@ -8,6 +8,13 @@ class AnalyzeRequest(BaseModel):
     text: str
 
 
+class ResolveRequest(BaseModel):
+    """Request payload for POST /resolve (Reply-to-Resolve)."""
+
+    original_text: str
+    reply_text: str
+
+
 class AnalysisItem(BaseModel):
     """A single confirmed, unclear, or missing finding."""
 
@@ -17,6 +24,25 @@ class AnalysisItem(BaseModel):
     start: int | None = None
     end: int | None = None
     reason: str
+    rule: str | None = None
+
+
+class ContradictionItem(BaseModel):
+    """A detected contradiction or scope-risk tension between two quotes."""
+
+    type: str
+    quote_a: str
+    quote_b: str
+    explanation: str
+    severity: Literal["high", "medium", "low"] = "high"
+
+
+class TrustStats(BaseModel):
+    """Quote-verification counters for the Trust Panel."""
+
+    proposed: int = 0
+    verified: int = 0
+    dropped: int = 0
 
 
 class ClarifyingQuestion(BaseModel):
@@ -49,3 +75,12 @@ class AnalyzeResponse(BaseModel):
     items: list[AnalysisItem] = Field(default_factory=list)
     questions: list[ClarifyingQuestion] = Field(default_factory=list)
     brief: DraftBrief
+    contradictions: list[ContradictionItem] = Field(default_factory=list)
+    trust_stats: TrustStats = Field(default_factory=TrustStats)
+
+
+class ResolveResponse(AnalyzeResponse):
+    """Response payload returned by POST /resolve."""
+
+    resolved_categories: list[str] = Field(default_factory=list)
+    remaining_questions_count: int = 0

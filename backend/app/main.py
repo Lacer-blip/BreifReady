@@ -3,8 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.pipeline import run_analysis_pipeline
-from app.schemas import AnalyzeRequest, AnalyzeResponse
+from app.pipeline import run_analysis_pipeline, run_resolve_pipeline
+from app.schemas import AnalyzeRequest, AnalyzeResponse, ResolveRequest, ResolveResponse
 
 # Create the FastAPI application instance
 app = FastAPI(title="BriefReady Backend")
@@ -39,14 +39,12 @@ def analyze_request(payload: AnalyzeRequest) -> AnalyzeResponse:
     """Validate client request text and return structured brief analysis (stateless)."""
     raw_text = payload.text
 
-    # Step 0: Reject empty/whitespace-only input without logging user text
     if not raw_text or not raw_text.strip():
         raise HTTPException(
             status_code=422,
             detail="Request text must not be empty.",
         )
 
-    # Step 0: Enforce configurable maximum character length
     if len(raw_text) > settings.max_input_chars:
         raise HTTPException(
             status_code=422,
@@ -54,3 +52,27 @@ def analyze_request(payload: AnalyzeRequest) -> AnalyzeResponse:
         )
 
     return run_analysis_pipeline(raw_text)
+
+
+@app.post("/resolve", response_model=ResolveResponse)
+def resolve_request(payload: ResolveRequest) -> ResolveResponse:
+    """Re-run analysis with a client reply to resolve missing/unclear items."""
+    if not payload.original_text or not payload.original_text.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Original text must not be empty.",
+        )
+
+    if not payload.reply_text or not payload.reply_text.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Reply text must not be empty.",
+        )
+
+    if len(payload.original_text) + len(payload.reply_text) > settings.max_input_chars * 2:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Combined text exceeds maximum length of {settings.max_input_chars * 2} characters.",
+        )
+
+    return run_resolve_pipeline(payload.original_text, payload.reply_text)
